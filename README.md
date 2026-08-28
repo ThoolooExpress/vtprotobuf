@@ -142,9 +142,42 @@ message Label {
     This can be done with type assertions before using `vtprotobuf` generated methods.
     The `grpc.Codec{}` object (discussed below) shows an example.
 
-8. Compile the `.proto` files in your project. You should see `_vtproto.pb.go` files next to the `.pb.go` and `_grpc.pb.go` files that were already being generated.
+8. (Optional) Declare local packages explicitly with
+    `--go-vtproto_opt=local-package=<package>` (repeatable) when your build
+    system compiles one `.proto` per action.
 
-9. (Optional) Switch your RPC framework to use the optimized helpers (see following sections)
+    By default `vtprotobuf` treats a package as "local" only when one of its
+    files is in the current `protoc` invocation's `file_to_generate` set.
+    `CloneVT`/`EqualVT` call imported message-typed fields directly when their
+    package is local, and fall back to an `interface{}` type-assertion plus
+    `proto.Clone`/`proto.Equal` otherwise. A batched invocation (whole tree per
+    `protoc` call) marks every in-tree package local; a per-file invocation (one
+    `.proto` per action, as with Bazel `proto_compile` or Buck) marks only the
+    one package local, so every imported message-typed field emits the fallback
+    path. Same plugin, same inputs, different generated source (and different
+    imports).
+
+    `--go-vtproto_opt=local-package=<package>` decouples local classification
+    from invocation shape: declared packages are merged into the local set
+    after the `file_to_generate` scan and never remove an already-local
+    package, so a per-file action can declare the packages it reaches through
+    its dependency graph and produce byte-identical output to a batched run.
+
+    ```
+        $(VTROOT)/bin/protoc ... \
+            --go-vtproto_opt=features=clone+equal \
+            --go-vtproto_opt=local-package=fabric.v1 \
+            --go-vtproto_opt=local-package=fabric.controlplane.v1 \
+            proto/outer.proto
+    ```
+
+    For the many-packages case, pass
+    `--go-vtproto_opt=local-package-file=<path>` (repeatable); each file lists
+    one package per line, with blank lines and `#`-prefixed comments ignored.
+
+9. Compile the `.proto` files in your project. You should see `_vtproto.pb.go` files next to the `.pb.go` and `_grpc.pb.go` files that were already being generated.
+
+10. (Optional) Switch your RPC framework to use the optimized helpers (see following sections)
 
 ## Editions and API levels
 

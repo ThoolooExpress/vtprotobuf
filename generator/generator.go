@@ -64,6 +64,11 @@ type Config struct {
 	WellKnownTypes      bool
 	AllowEmpty          bool
 	BuildTag            string
+	// LocalPackages are protobuf package names declared local via the
+	// --local-package / --local-package-file flags, independent of the
+	// file_to_generate set. They augment (never remove) the packages
+	// derived from file_to_generate.
+	LocalPackages []string
 }
 
 type Generator struct {
@@ -98,6 +103,13 @@ func NewGenerator(plugin *protogen.Plugin, featureNames []string, cfg *Config) (
 		if f.Generate {
 			local[f.Desc.Package()] = true
 		}
+	}
+	for _, pkg := range cfg.LocalPackages {
+		name := protoreflect.FullName(pkg)
+		if !name.IsValid() {
+			return nil, fmt.Errorf("invalid local package name %q", pkg)
+		}
+		local[name] = true
 	}
 
 	return &Generator{

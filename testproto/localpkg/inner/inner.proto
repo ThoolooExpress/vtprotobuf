@@ -1,0 +1,9 @@
+syntax = "proto3";
+
+package localpkg.inner;
+
+option go_package = "github.com/planetscale/vtprotobuf/testproto/localpkg/inner";
+
+message Inner {
+  string value = 1;
+}

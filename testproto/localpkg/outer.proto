@@ -1,0 +1,14 @@
+syntax = "proto3";
+
+package localpkg.outer;
+
+option go_package = "github.com/planetscale/vtprotobuf/testproto/localpkg";
+
+import "inner/inner.proto";
+
+// Outer holds a singular message-typed field referencing another package so
+// that vtproto's IsLocalMessage branch (direct CloneVT/EqualVT call vs. the
+// interface{} fallback) is exercised.
+message Outer {
+  inner.Inner inner_msg = 1;
+}
